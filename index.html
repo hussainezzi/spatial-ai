@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spatial — Know who's in every room. Without cameras.</title>
+  <meta name="description" content="Privacy-first WiFi-based presence detection. Detect people through walls using $9 sensors. No cameras, no wearables, no privacy concerns.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #0a0e27;
+      --navy-light: #141838;
+      --amber: #f59e0b;
+      --amber-glow: #fbbf24;
+      --teal: #14b8a6;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --white: #ffffff;
+      --card-bg: rgba(20, 24, 56, 0.6);
+      --max-w: 1200px;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--navy);
+      color: var(--text);
+      overflow-x: hidden;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Scroll-driven animations container */
+    .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+
+    /* === HERO === */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: var(--navy);
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+    .hero-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.4;
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 0%, var(--navy) 70%);
+      z-index: 1;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      max-width: 800px;
+      padding: 2rem;
+    }
+    .hero-badge {
+      display: inline-block;
+      padding: 0.4rem 1.2rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: var(--amber);
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      margin-bottom: 2rem;
+    }
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.5rem;
+    }
+    .hero h1 .highlight { color: var(--amber); }
+    .hero p {
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+    }
+    .hero-cta {
+      display: inline-flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-primary {
+      background: var(--amber);
+      color: var(--navy);
+      padding: 0.9rem 2.2rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--amber-glow); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(245, 158, 11, 0.3); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      padding: 0.9rem 2.2rem;
+      border-radius: 999px;
+      font-weight: 500;
+      font-size: 1rem;
+      text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.15);
+      transition: all 0.3s ease;
+    }
+    .btn-secondary:hover { border-color: var(--amber); color: var(--amber); }
+
+    /* Hero scroll indicator */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .scroll-indicator .mouse {
+      width: 24px;
+      height: 38px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      position: relative;
+    }
+    .scroll-indicator .mouse::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 3px;
+      height: 8px;
+      background: var(--amber);
+      border-radius: 2px;
+      animation: scrollBounce 2s ease infinite;
+    }
+    @keyframes scrollBounce { 0%, 100% { transform: translateX(-50%) translateY(0); opacity: 1; } 50% { transform: translateX(-50%) translateY(6px); opacity: 0.3; } }
+
+    /* === WAVE ANIMATION SVG OVERLAY === */
+    .hero-waves {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.15;
+    }
+
+    /* === SECTIONS === */
+    section { padding: 6rem 2rem; }
+    .section-inner { max-width: var(--max-w); margin: 0 auto; }
+
+    /* Section headers */
+    .section-label {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      letter-spacing: -0.01em;
+    }
+    .section-sub {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      max-width: 600px;
+      line-height: 1.7;
+    }
+
+    /* === PROBLEM SECTION === */
+    .problem { background: var(--navy-light); }
+    .problem-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+    .problem-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 2rem;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+    .problem-card:hover { border-color: rgba(245,158,11,0.2); transform: translateY(-4px); }
+    .problem-card .icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 1.2rem;
+    }
+    .problem-card .icon.red { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .problem-card .icon.amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .problem-card .icon.slate { background: rgba(148,163,184,0.15); color: var(--text-muted); }
+    .problem-card h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.6rem; }
+    .problem-card p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.7; }
+
+    /* === SOLUTION SECTION === */
+    .solution-visual {
+      margin-top: 3rem;
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+    .solution-visual img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* === USE CASES === */
+    .use-case-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+    .use-case-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+    .use-case-card:hover { border-color: rgba(20,184,166,0.3); transform: translateY(-4px); }
+    .use-case-card .tag {
+      display: inline-block;
+      padding: 0.25rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+    .use-case-card .tag.health { background: rgba(20,184,166,0.15); color: var(--teal); }
+    .use-case-card .tag.building { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .use-case-card .tag.security { background: rgba(99,102,241,0.15); color: #818cf8; }
+    .use-case-card h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.6rem; }
+    .use-case-card p { color: var(--text-muted); font-size: 0.9rem; line-height: 1.7; }
+    .use-case-card .img-wrap {
+      margin-top: 1.2rem;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .use-case-card .img-wrap img { width: 100%; height: auto; display: block; }
+
+    /* === TRUST SECTION === */
+    .trust-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+      margin-top: 2rem;
+      justify-content: center;
+    }
+    .trust-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 1rem 1.5rem;
+      background: var(--card-bg);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+    .trust-badge .check { color: var(--teal); font-weight: 700; }
+
+    /* === PRICING === */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+    .pricing-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .pricing-card.featured {
+      border-color: var(--amber);
+      background: rgba(245,158,11,0.05);
+      transform: scale(1.03);
+    }
+    .pricing-card.featured .popular {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--amber);
+      color: var(--navy);
+      padding: 0.3rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .pricing-card .price { font-size: 2.8rem; font-weight: 800; margin: 1rem 0; }
+    .pricing-card .price span { font-size: 1rem; color: var(--text-muted); font-weight: 400; }
+    .pricing-card ul { list-style: none; margin: 1.5rem 0; text-align: left; }
+    .pricing-card ul li { padding: 0.5rem 0; color: var(--text-muted); font-size: 0.9rem; display: flex; align-items: center; gap: 0.6rem; }
+    .pricing-card ul li::before { content: '✓'; color: var(--teal); font-weight: 700; }
+    .pricing-card .btn-primary { width: 100%; justify-content: center; }
+
+    /* === CTA === */
+    .cta-section {
+      background: linear-gradient(135deg, var(--navy-light), var(--navy));
+      text-align: center;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .cta-section h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
+    .cta-section .btn-primary { margin-top: 2rem; }
+
+    /* === FOOTER === */
+    footer {
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* === RESPONSIVE === */
+    @media (max-width: 768px) {
+      section { padding: 4rem 1.5rem; }
+      .pricing-card.featured { transform: none; }
+      .hero-cta { flex-direction: column; }
+      .btn-primary, .btn-secondary { width: 100%; justify-content: center; }
+    }
+
+    /* === NAV === */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 1.2rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10, 14, 39, 0.8);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      transition: all 0.3s ease;
+    }
+    nav .logo { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; }
+    nav .logo span { color: var(--amber); }
+    nav .nav-links { display: flex; gap: 2rem; align-items: center; }
+    nav .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+    nav .nav-links a:hover { color: var(--text); }
+    nav .nav-links .btn-primary { padding: 0.5rem 1.2rem; font-size: 0.85rem; }
+    @media (max-width: 768px) { nav .nav-links { display: none; } }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--navy); }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+    /* Animated WiFi arcs for hero */
+    canvas#wifi-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      opacity: 0.2;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="logo">Spatial<span>.</span></div>
+    <div class="nav-links">
+      <a href="#problem">Problem</a>
+      <a href="#solution">Solution</a>
+      <a href="#use-cases">Use Cases</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#cta" class="btn-primary">Get Started →</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-bg">
+      <img src="ruview-hero.png" alt="WiFi presence detection visualization">
+    </div>
+    <div class="hero-overlay"></div>
+    <canvas id="wifi-canvas"></canvas>
+    <div class="hero-content">
+      <div class="hero-badge reveal">✦ No Cameras. No Wearables.</div>
+      <h1 class="reveal reveal-delay-1">Know who's in <span class="highlight">every room</span>. Without cameras.</h1>
+      <p class="reveal reveal-delay-2">Privacy-first presence detection that works through walls. Deploy in any building for $9 per room. No wiring, no subscriptions, no privacy concerns.</p>
+      <div class="hero-cta reveal reveal-delay-3">
+        <a href="#pricing" class="btn-primary">Get Your Kit →</a>
+        <a href="#solution" class="btn-secondary">How it Works</a>
+      </div>
+    </div>
+    <div class="scroll-indicator">
+      <div class="mouse"></div>
+      <span>Scroll</span>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="problem" id="problem">
+    <div class="section-inner">
+      <span class="section-label reveal">The Problem</span>
+      <h2 class="section-title reveal">Current occupancy sensing is broken</h2>
+      <p class="section-sub reveal">Every solution today makes a compromise between privacy, cost, and accuracy.</p>
+      <div class="problem-grid">
+        <div class="problem-card reveal">
+          <div class="icon red">✕</div>
+          <h3>Cameras invade privacy</h3>
+          <p>Video feeds in bedrooms, bathrooms, and offices create legal liability and creep out occupants. GDPR fines can reach €20M.</p>
+        </div>
+        <div class="problem-card reveal reveal-delay-1">
+          <div class="icon amber">⚠</div>
+          <h3>PIR sensors miss everything</h3>
+          <p>Motion sensors only detect movement — still occupants are invisible. They have blind spots and false-trigger on pets, curtains, and HVAC.</p>
+        </div>
+        <div class="problem-card reveal reveal-delay-2">
+          <div class="icon slate">◯</div>
+          <h3>Wearables get abandoned</h3>
+          <p>Badges are forgotten, wristbands are removed. Elderly patients take off fall-detection pendants. Compliance rates drop below 30%.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOLUTION -->
+  <section id="solution">
+    <div class="section-inner">
+      <span class="section-label reveal">The Solution</span>
+      <h2 class="section-title reveal">WiFi that sees through walls</h2>
+      <p class="section-sub reveal">Spatial uses low-energy radio waves to detect human presence — no camera, no wearable, no privacy risk.</p>
+      <div class="solution-visual reveal">
+        <img src="ruview-floorplan.png" alt="Floor plan with presence detection overlay">
+      </div>
+    </div>
+  </section>
+
+  <!-- USE CASES -->
+  <section class="problem" id="use-cases">
+    <div class="section-inner">
+      <span class="section-label reveal">Use Cases</span>
+      <h2 class="section-title reveal">One platform, endless applications</h2>
+      <p class="section-sub reveal">From healthcare to smart buildings, Spatial adapts to your industry.</p>
+      <div class="use-case-grid">
+        <div class="use-case-card reveal">
+          <span class="tag health">Healthcare</span>
+          <h3>Contactless patient monitoring</h3>
+          <p>Detect falls instantly. Monitor breathing and heart rate through walls. No wearables for dementia patients to remove.</p>
+          <div class="img-wrap"><img src="ruview-health.png" alt="Healthcare monitoring"></div>
+        </div>
+        <div class="use-case-card reveal reveal-delay-1">
+          <span class="tag building">Smart Buildings</span>
+          <h3>Occupancy-based HVAC & lighting</h3>
+          <p>Reduce energy bills by 35% with zone-level presence data. Optimize cleaning schedules. Know exactly how every space is used.</p>
+          <div class="img-wrap"><img src="ruview-building.png" alt="Smart building"></div>
+        </div>
+        <div class="use-case-card reveal reveal-delay-2">
+          <span class="tag security">Security & Safety</span>
+          <h3>Through-wall intrusion detection</h3>
+          <p>Detect unauthorized presence after hours. Zero false alarms from animals or weather. Works in complete darkness.</p>
+          <div class="img-wrap"><img src="ruview-hero.png" alt="Security monitoring"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST -->
+  <section>
+    <div class="section-inner" style="text-align:center;">
+      <span class="section-label reveal">Trust & Compliance</span>
+      <h2 class="section-title reveal">Built for privacy from day one</h2>
+      <p class="section-sub" style="margin:0 auto 2rem;">No data ever leaves your building. All inference happens on-device.</p>
+      <div class="trust-badges reveal">
+        <div class="trust-badge"><span class="check">✓</span> GDPR Compliant</div>
+        <div class="trust-badge"><span class="check">✓</span> CCPA Compliant</div>
+        <div class="trust-badge"><span class="check">✓</span> HIPAA Ready</div>
+        <div class="trust-badge"><span class="check">✓</span> On-Device Only</div>
+        <div class="trust-badge"><span class="check">✓</span> Open Source Core</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="problem" id="pricing">
+    <div class="section-inner">
+      <span class="section-label reveal">Pricing</span>
+      <h2 class="section-title reveal">Simple, transparent pricing</h2>
+      <p class="section-sub reveal">One-time hardware cost. No subscription required. Ships worldwide via DHL.</p>
+      <div class="pricing-grid">
+        <div class="pricing-card reveal">
+          <h3>Explorer</h3>
+          <div class="price">$299 <span>USD</span></div>
+          <p style="color:var(--text-muted);font-size:0.9rem;">3-sensor starter kit</p>
+          <ul>
+            <li>3× ESP32 sensor nodes</li>
+            <li>Home Assistant integration</li>
+            <li>Presence detection dashboard</li>
+            <li>Email support</li>
+            <li>Shipping included</li>
+          </ul>
+          <a href="#" class="btn-primary">Order Now →</a>
+        </div>
+        <div class="pricing-card featured reveal reveal-delay-1">
+          <span class="popular">Most Popular</span>
+          <h3>Professional</h3>
+          <div class="price">$999 <span>USD</span></div>
+          <p style="color:var(--text-muted);font-size:0.9rem;">10-sensor + vital signs</p>
+          <ul>
+            <li>10× ESP32 sensor nodes</li>
+            <li>Full Home Assistant + MQTT</li>
+            <li>Vital signs monitoring</li>
+            <li>Fall detection alerts</li>
+            <li>Multi-zone dashboard</li>
+            <li>Priority support</li>
+            <li>Shipping included</li>
+          </ul>
+          <a href="#" class="btn-primary">Order Now →</a>
+        </div>
+        <div class="pricing-card reveal reveal-delay-2">
+          <h3>Enterprise</h3>
+          <div class="price">Custom</div>
+          <p style="color:var(--text-muted);font-size:0.9rem;">Full building deployment</p>
+          <ul>
+            <li>50+ sensor nodes</li>
+            <li>Custom BMS integration</li>
+            <li>On-site installation available</li>
+            <li>White-label dashboard</li>
+            <li>SLA guarantees</li>
+            <li>Dedicated support engineer</li>
+          </ul>
+          <a href="#" class="btn-secondary" style="width:100%;justify-content:center;display:flex;">Contact Sales</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section" id="cta">
+    <div class="section-inner">
+      <span class="section-label reveal">Get Started</span>
+      <h2 class="section-title reveal">Ready to see through walls?</h2>
+      <p class="section-sub" style="margin:0 auto;">Order your kit today. Ships within 48 hours from Karachi via DHL Express. 30-day money-back guarantee.</p>
+      <a href="#pricing" class="btn-primary reveal">Get Your Kit →</a>
+    </div>
+  </section>
+
+  <footer>
+    <p>Spatial by AI with Ezzi © 2026. All rights reserved. Privacy-first presence detection.</p>
+  </footer>
+
+  <script>
+    // === SCROLL REVEAL ANIMATIONS ===
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // === WIFI WAVE CANVAS ANIMATION ===
+    const canvas = document.getElementById('wifi-canvas');
+    const ctx = canvas.getContext('2d');
+    let w, h, time = 0;
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function drawWaves() {
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2;
+      const cy = h / 2;
+
+      for (let wave = 0; wave < 6; wave++) {
+        const phase = time * 0.3 + wave * 0.7;
+        const radius = 80 + wave * 55 + Math.sin(phase) * 15;
+        const alpha = 0.08 + (0.04 * Math.sin(phase * 0.5)) - (wave * 0.012);
+        if (alpha <= 0) continue;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(245, 200, 50, ${alpha})`;
+        ctx.lineWidth = 2 + Math.sin(phase) * 0.5;
+        ctx.stroke();
+
+        // Inner arcs
+        for (let a = 0; a < 6; a++) {
+          const angle = (a / 6) * Math.PI * 2 + time * 0.05;
+          const x = cx + Math.cos(angle) * radius * 0.6;
+          const y = cy + Math.sin(angle) * radius * 0.6;
+          ctx.beginPath();
+          ctx.arc(x, y, radius * 0.4, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(20, 184, 166, ${alpha * 0.5})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      time += 0.02;
+      requestAnimationFrame(drawWaves);
+    }
+    drawWaves();
+  </script>
+</body>
+</html>
